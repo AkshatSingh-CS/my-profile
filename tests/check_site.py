@@ -1,5 +1,6 @@
 """Offline checks for the portfolio's local assets and HTML references."""
 
+import posixpath
 import re
 import sys
 from collections import Counter
@@ -36,15 +37,28 @@ def check_site(root, file_exists=None):
     errors = [f"Duplicate id: {key}" for key, count in page.ids.items() if count > 1]
     errors.extend(f"Missing ARIA target: {key}" for key in page.idrefs if key not in page.ids)
 
+    def local_path(url, path):
+        decoded = unquote(path)
+        normalized = posixpath.normpath(decoded)
+        # A GitHub Pages project is served under /<repository>/, not /.
+        if decoded.startswith("/") or normalized == ".." or normalized.startswith("../"):
+            errors.append(f"Non-portable local path: {url}")
+            return None
+        return normalized
+
     for url in page.urls:
         parts = urlsplit(url)
         if parts.scheme or parts.netloc:
             continue
+        path = local_path(url, parts.path) if parts.path else None
         if parts.path:
-            if not file_exists(unquote(parts.path).lstrip("/")):
+            if path is None:
+                continue
+            if path != "." and not file_exists(path):
                 errors.append(f"Missing local file: {url}")
-        elif parts.fragment and unquote(parts.fragment) not in page.ids:
-            errors.append(f"Missing page anchor: {url}")
+        if (not parts.path or path in (".", "index.html")) and parts.fragment:
+            if unquote(parts.fragment) not in page.ids:
+                errors.append(f"Missing page anchor: {url}")
 
     # Font URLs are relative to style.css, which is at the repository root.
     css = (root / "style.css").read_text(encoding="utf-8")
@@ -52,7 +66,8 @@ def check_site(root, file_exists=None):
         for url in re.findall(r"url\(\s*['\"]?([^'\")]+)['\"]?\s*\)", block):
             parts = urlsplit(url.strip())
             if not parts.scheme and not parts.netloc:
-                if not file_exists(unquote(parts.path).lstrip("/")):
+                path = local_path(url.strip(), parts.path)
+                if path is not None and not file_exists(path):
                     errors.append(f"Missing font asset: {url}")
     return errors
 
