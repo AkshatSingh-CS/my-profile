@@ -6,6 +6,14 @@ function toggleMenu(open){
  menu.setAttribute('aria-label',open?'Close menu':'Open menu')
 }
 menu.onclick=()=>toggleMenu(!header.classList.contains('open'))
+links.forEach(link=>link.addEventListener('click',event=>{
+ if(!header.classList.contains('open')||event.defaultPrevented||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+ const section=sections.find(section=>'#'+section.id===link.hash)
+ if(!section)return
+ section.tabIndex=-1
+ section.focus({preventScroll:true})
+ toggleMenu(false)
+}))
 document.addEventListener('click',e=>{if(!e.target.closest('.menu'))toggleMenu(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&header.classList.contains('open')){toggleMenu(false);menu.focus()}})
 header.addEventListener('focusout',e=>{if(!header.contains(e.relatedTarget))toggleMenu(false)})
