@@ -32,12 +32,33 @@ dialog.addEventListener('click',e=>{
  let r=dialog.getBoundingClientRect()
  if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()
 })
-let timer
+let timer, copyAttempt=0
 q('#copy').onclick=async()=>{
- const email=q('.email a')
- try{await navigator.clipboard.writeText(email.textContent);q('#feedback').textContent='Email address copied.'}
- catch{let r=document.createRange();r.selectNodeContents(email);let s=getSelection();s.removeAllRanges();s.addRange(r);q('#feedback').textContent='Email selected. Copy it from your browser.'}
- clearTimeout(timer);timer=setTimeout(()=>q('#feedback').textContent='',3300)
+ const email=q('.email a'), feedback=q('#feedback'), attempt=++copyAttempt
+ clearTimeout(timer)
+ let message
+ try{
+  await navigator.clipboard.writeText(email.textContent)
+  message='Email address copied.'
+ }catch{
+  if(attempt!==copyAttempt)return
+  message='Select the email address and copy it manually.'
+  try{
+   const selection=getSelection()
+   if(selection){
+    const range=document.createRange()
+    range.selectNodeContents(email)
+    selection.removeAllRanges()
+    selection.addRange(range)
+    message='Email selected. Copy it from your browser.'
+   }
+  }catch{
+   // Manual selection is still available if the browser rejects this range.
+  }
+ }
+ if(attempt!==copyAttempt)return
+ feedback.textContent=message
+ timer=setTimeout(()=>feedback.textContent='',3300)
 }
 // A slow, softly modulated chord. No media requests or autoplay.
 let audio,master,sound=false,stop
