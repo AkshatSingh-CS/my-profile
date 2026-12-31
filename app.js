@@ -68,6 +68,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound)setS
 const tau=Math.PI*2
 function art(canvas,id){
  const c=canvas.getContext('2d')
+ if(!c)return
  const g=c.createRadialGradient(460,410,0,450,400,570)
  g.addColorStop(0,['#50150e','#282525','#272727'][id]);g.addColorStop(1,'#0f0f10')
  c.fillStyle=g;c.fillRect(0,0,900,790)
@@ -130,6 +131,8 @@ function draw(t){
 }
 function loop(t){if(t-last>34){draw(t/1000);last=t}frame=requestAnimationFrame(loop)}
 function animate(){cancelAnimationFrame(frame);if(visible&&!motion.matches)frame=requestAnimationFrame(loop)}
-new IntersectionObserver(([e])=>{visible=e.isIntersecting;animate()}).observe(film)
-motion.addEventListener('change',animate)
-new ResizeObserver(size).observe(film);size()
+if(ctx){
+ new IntersectionObserver(([e])=>{visible=e.isIntersecting;animate()}).observe(film)
+ motion.addEventListener('change',animate)
+ new ResizeObserver(size).observe(film);size()
+}
